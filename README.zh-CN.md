@@ -53,6 +53,7 @@ Codex Account Switcher 是一款免费开源的 macOS 与 Windows 原生多账�
 | 功能 | 说明 |
 | --- | --- |
 | **浏览器登录与一键登记** | 支持 Codex 与 Antigravity 的隔离浏览器登录添加新账号，或直接登记当前 `~/.codex/auth.json` 与 Antigravity CLI 钥匙串登录状态。 |
+| **Sub2API JSON 导入（Windows）** | 在「管理账号」中选择 sub2api 导出的 `.json` 或 `.zip`，把其中的 OpenAI 账号加入已保存列表（缺少的 `id_token` 会用 refresh_token 自动换取）；当前登录的账号不受影响。 |
 | **安全切号与自动回滚** | Codex 切换依次完成关闭 Desktop、保存原凭据、原子写入目标凭据、核验身份与重开 Desktop（纯 CLI 用户直接切换）；Antigravity 切换直接更新系统钥匙串 / Windows 凭据管理器且不影响 Codex Desktop；核验失败自动恢复原账号。 |
 | **额度与重置次数展示** | 默认展示 7 天额度（Antigravity 分组展示 Gemini 与 Claude 额度），可选开启精确 5 小时额度行（对无 5 小时窗口的方案自动回退显示 7 天额度），支持自定义状态栏/托盘显示窗口（5 小时或 7 天）、Codex 剩余 reset 次数、Codex 返回的点数余额与低额度本机提醒阈值。 |
 | **双端实时订阅状态** | macOS 与 Windows 均支持刷新 Codex 真实有效至日期、自动续费与欠费状态，并在非活动账号遇到 401 时安全续期令牌。 |

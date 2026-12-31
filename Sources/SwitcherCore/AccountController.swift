@@ -805,6 +805,90 @@ open class AccountController {
         } catch { reportError(error) }
     }
 
+    /// Imports accounts from a Sub2API `sub2api-accounts.json` export.
+    /// Imported profiles are only added to the saved list; the active Codex login is unchanged.
+    public func importSub2APIAccounts(_ json: Data) async {
+        guard !isMutating, !isAddingAccount else { return }
+        isMutating = true
+        defer { isMutating = false; refreshWeeklyUsage() }
+        do {
+            try await cancelUsageRefresh()
+            let entries = try Sub2APIImport.parse(json)
+            guard !entries.isEmpty else { throw Sub2APIImportError.noAccounts }
+            var imported = 0
+            var skipped = 0
+            var failures: [String] = []
+
+            for entry in entries {
+                let label = entry.email ?? entry.accountID ?? "account"
+                guard entry.isOpenAIOAuth else {
+                    skipped += 1
+                    failures.append("\(label): unsupported account type")
+                    continue
+                }
+                var registry = try await store.loadRegistry()
+                if let accountID = entry.accountID, registry.accounts.contains(where: {
+                    $0.provider == .codex && $0.accountID == accountID
+                }) {
+                    skipped += 1
+                    continue
+                }
+                if let email = entry.email, registry.accounts.contains(where: {
+                    $0.provider == .codex && $0.email?.equalsIgnoringCase(email) == true
+                }) {
+                    skipped += 1
+                    continue
+                }
+                do {
+                    let credential = try await Sub2APIImport.buildCredential(for: entry)
+                    let parsed = try ParsedCredential.decode(credential)
+                    let identity = AccountIdentity(
+                        provider: .codex,
+                        accountID: parsed.selectedAccountID ?? parsed.tokenAccountID ?? entry.accountID,
+                        email: parsed.email ?? entry.email
+                    )
+                    let profile = AccountProfile(
+                        id: UUID(),
+                        provider: .codex,
+                        displayName: identity.suggestedDisplayName,
+                        email: identity.email,
+                        accountID: identity.accountID,
+                        createdAt: Date(),
+                        lastUsedAt: nil
+                    )
+                    try store.addImportedProfile(profile, credential: credential)
+                    imported += 1
+                    registry = try await store.loadRegistry()
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    failures.append("\(label): \(error.localizedDescription)")
+                }
+            }
+
+            let registry = try await store.loadRegistry()
+            withBatchedUpdates { apply(registry) }
+            if imported > 0 { await refreshSubscriptionSnapshots() }
+
+            if failures.isEmpty {
+                visibleError = nil
+            } else {
+                let summary = String(
+                    format: text("import_sub2api_result"),
+                    "\(imported)", "\(skipped)", "\(failures.count)"
+                )
+                let message = summary + " " + failures.joined(separator: " | ")
+                visibleError = OperationError(
+                    stage: nil,
+                    titleKey: "operation_failed",
+                    messageKey: nil,
+                    message: message,
+                    underlyingDescription: nil
+                )
+            }
+        } catch { reportError(error) }
+    }
+
     public func removeAccount(id: UUID) async {
         guard !isMutating, !isAddingAccount else { return }
         isMutating = true

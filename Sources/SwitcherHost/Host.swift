@@ -12,6 +12,7 @@ private struct Request: Decodable, Sendable {
     var value: Bool?
     var language: String?
     var error: String?
+    var payload: String?
 }
 
 private struct SnapshotEnvelope: Encodable {
@@ -164,6 +165,11 @@ final class Host {
             model.addAccount(provider: provider)
         case "cancelAdd": model.cancelAddingAccount()
         case "register": await model.registerCurrentAccount()
+        case "importSub2API":
+            guard let payload = request.payload, let data = payload.data(using: .utf8) else {
+                throw HostError.message("Missing Sub2API JSON payload.")
+            }
+            await model.importSub2APIAccounts(data)
         case "switch":
             guard let id = request.accountID else { throw HostError.message("Missing account ID.") }
             await model.switchAccount(to: id)

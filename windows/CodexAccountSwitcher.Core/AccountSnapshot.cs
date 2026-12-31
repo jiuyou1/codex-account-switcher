@@ -156,4 +156,5 @@ public interface IAccountClient
     Task SetLowUsageThresholdAsync(int? threshold);
     Task CommandAsync(string command, Guid? accountID = null, bool? value = null, string? language = null,
         Guid? targetAccountID = null, string? provider = null);
+    Task ImportSub2APIAsync(string json) => Task.CompletedTask;
 }

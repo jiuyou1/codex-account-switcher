@@ -576,6 +576,30 @@ public actor AccountStore: AccountStoring, AntigravityAccountStoring {
         try saveRegistry(current)
     }
 
+    /// Stores a profile whose credential was produced outside the Codex sign-in flow
+    /// (for example a Sub2API export). The new profile stays inactive so the live
+    /// Codex login is never touched.
+    public func addImportedProfile(_ profile: AccountProfile, credential: Data) throws {
+        try prepareDirectories()
+        let identity = AccountIdentity(provider: profile.provider, accountID: profile.accountID, email: profile.email)
+        let current = try loadRegistry()
+        guard !current.accounts.contains(where: { identity.matches($0) }) else {
+            throw AccountStoreError.duplicateAccount
+        }
+        let home = try createProfileDirectory(id: profile.id)
+        do {
+            try secureAtomicWrite(credential, to: home.appending(path: "auth.json"))
+            var updated = current
+            updated.accounts.append(profile)
+            try saveRegistry(updated)
+        } catch {
+            if fileManager.fileExists(atPath: home.path) { try? removeProfileDirectory(home) }
+            profileHomeCache.removeValue(forKey: profile.id)
+            profileAuthCache.removeValue(forKey: profile.id)
+            throw error
+        }
+    }
+
     public func discardUnregisteredProfile(id: UUID) throws {
         guard try !loadRegistry().accounts.contains(where: { $0.id == id }) else { return }
         let directory = profileHome(id: id)

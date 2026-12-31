@@ -258,8 +258,31 @@ public sealed class MainWindow : Window
 
             var register = Button(T("register_current_account"), () => _ = Run("register"));
             register.IsEnabled &= !State.IsAddingAccount; register.HorizontalAlignment = HorizontalAlignment.Left;
-            actions.Children.Add(register); body.Children.Add(actions);
+            actions.Children.Add(register);
+            var importSub2API = Button(T("import_sub2api"), () => _ = PickSub2APIJson());
+            importSub2API.IsEnabled &= !State.IsAddingAccount;
+            importSub2API.HorizontalAlignment = HorizontalAlignment.Left;
+            importSub2API.Margin = new Thickness(0, 8, 0, 0);
+            importSub2API.ToolTip = T("import_sub2api_hint");
+            actions.Children.Add(importSub2API);
+            body.Children.Add(actions);
         }
+    }
+
+    private async Task PickSub2APIJson()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog {
+            Title = T("import_sub2api"),
+            Filter = "sub2api JSON (*.json;*.zip)|*.json;*.zip|JSON (*.json)|*.json|ZIP (*.zip)|*.zip",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog() != true) return;
+        string json;
+        try { json = Sub2APIJsonFile.Read(dialog.FileName); }
+        catch (Exception ex) { localError = ex.Message; Render(preserveScroll: true); return; }
+        try { await client.ImportSub2APIAsync(json); }
+        catch (Exception ex) { localError = ex.Message; Render(preserveScroll: true); }
     }
 
     private void AppendAddAccountButton(StackPanel actions, string provider, bool isPending, bool isDisabled)

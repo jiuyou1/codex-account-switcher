@@ -53,6 +53,7 @@ Get the [latest unified release](https://github.com/liuzhao1225/codex-account-sw
 | Feature | Details |
 | --- | --- |
 | **Browser sign-in & local registration** | Add Codex or Antigravity accounts via isolated browser OAuth login, or register the currently active `~/.codex/auth.json` and Antigravity CLI keyring logins. |
+| **Sub2API JSON import (Windows)** | In Manage Accounts, choose a Sub2API `.json` or `.zip` export to add its OpenAI accounts to the saved list. Missing `id_token` values are renewed from each refresh token; the active Codex login is left untouched. |
 | **Safe switching & rollback** | Codex switches close Codex Desktop, save the previous credential, install and verify the target credential, and reopen Desktop (or switch `auth.json` directly for CLI-only users). Antigravity switches update the OS keyring without touching Codex Desktop. Verification failures restore the previous credential automatically. |
 | **Usage & reset tracking** | Displays 7-day usage by default (Gemini & Claude quota groups for Antigravity), optional exact 5-hour usage (falling back automatically to 7-day quota for weekly-only plans), selectable status-bar/tray percentage window, remaining Codex banked reset counts, Codex credit balances when reported, and configurable low-usage notifications. |
 | **Live subscription dates** | Refreshes Codex subscription validity, renewal, and delinquency details on both macOS and Windows, with inactive-account 401 token recovery and local caching. |

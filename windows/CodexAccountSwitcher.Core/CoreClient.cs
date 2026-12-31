@@ -24,7 +24,8 @@ public sealed class CoreClient : IAccountClient, IAsyncDisposable
         [property: JsonPropertyName("lowUsageThreshold")] int? LowUsageThreshold = null,
         [property: JsonPropertyName("value")] bool? Value = null,
         [property: JsonPropertyName("language")] string? Language = null,
-        [property: JsonPropertyName("error")] string? Error = null);
+        [property: JsonPropertyName("error")] string? Error = null,
+        [property: JsonPropertyName("payload")] string? Payload = null);
     private readonly Process process;
     private readonly SynchronizationContext context;
     private readonly SemaphoreSlim writeLock = new(1);
@@ -70,6 +71,9 @@ public sealed class CoreClient : IAccountClient, IAsyncDisposable
 
     public Task SetLowUsageThresholdAsync(int? threshold)
         => SendAsync(id => new HostCommand(id, "lowUsageThreshold", LowUsageThreshold: threshold));
+
+    public Task ImportSub2APIAsync(string json)
+        => SendAsync(id => new HostCommand(id, "importSub2API", Payload: json));
 
     private async Task SendAsync(Func<int, HostCommand> buildCommand)
     {
