@@ -856,7 +856,7 @@ open class AccountController {
                         createdAt: Date(),
                         lastUsedAt: nil
                     )
-                    try store.addImportedProfile(profile, credential: credential)
+                    try await store.addImportedProfile(profile, credential: credential)
                     imported += 1
                     registry = try await store.loadRegistry()
                 } catch is CancellationError {
